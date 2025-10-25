@@ -1,21 +1,12 @@
-import os
+
 import json
-import requests
-import logging
-from datetime import datetime
-from openai import OpenAI
 from telegram import Update
-from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes
+from telegram.ext import ContextTypes
 from dotenv import load_dotenv
 from _tools import tools, client, get_crypto_price, search_web, log_interaction
 from _tools import *
 
 load_dotenv()
-
-os.environ["HTTP_PROXY"] = os.getenv("HTTP_PROXY")
-os.environ["HTTPS_PROXY"] = os.getenv("HTTPS_PROXY")
-
-
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -46,12 +37,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         
         msg = response.choices[0].message
         
-        # No function call
+        # If no function call detected
         if not msg.tool_calls:
             await update.message.reply_text("متوجه نشدم. لطفا واضح‌تر بپرسید.")
             return
         
-        # Execute function
+        # Execute the requested function
         tool_call = msg.tool_calls[0]
         func_name = tool_call.function.name
         func_args = json.loads(tool_call.function.arguments)
@@ -59,6 +50,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         logger.info(f"Function: {func_name}, Args: {func_args}")
         
         if func_name == "get_crypto_price":
+            # Call get_crypto_price and log the interaction
             result = get_crypto_price(func_args["source"], func_args["target"])
             log_interaction(user_msg, func_name, func_args, result)
             
@@ -74,6 +66,7 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await update.message.reply_text(f"❌ خطا: {result['error']}")
         
         elif func_name == "search_web":
+            # Call search_web and log the interaction
             result = search_web(func_args["query"])
             log_interaction(user_msg, func_name, func_args, result)
             
@@ -86,5 +79,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 await update.message.reply_text(f"❌ خطا: {result['error']}")
     
     except Exception as e:
+        # Log any exception and notify the user
         logger.error(f"Error: {e}", exc_info=True)
         await update.message.reply_text("❌ خطایی رخ داد")

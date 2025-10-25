@@ -1,219 +1,137 @@
-# Crypto Chatbot with LangChain + OpenRouter
+**Crypto Chatbot Agent**
 
-A cryptocurrency chatbot that uses LangChain function calling with OpenRouter endpoint to handle price queries and research questions.
+A Telegram bot that provides **live cryptocurrency prices** and **answers research questions about crypto projects** by performing web searches and synthesizing the results.
+
+The bot uses an **LLM (OpenRouter/GPT-4o-mini)** to automatically decide whether a user message is a **price query** or a  **research question** , then executes the appropriate function.
+
+---
 
 ## Features
 
-- 🪙 **Live Price Queries**: Fetch real-time cryptocurrency prices from Wallex.ir API
-- 🔍 **Research Queries**: Perform web searches to answer questions about crypto projects
-- 🤖 **Intelligent Routing**: Automatically decides whether to fetch prices or perform research
-- 🌐 **Bilingual Support**: Handles both English and Persian queries
-- 📝 **Comprehensive Logging**: Logs all queries and responses to JSON file
+1. **Live Crypto Prices**
+   * Users can ask the bot about cryptocurrency prices in Persian or English.
+   * Example:
+     ```
+     "قیمت بیتکوین چنده؟" or "What’s the price of BTC?"
+     ```
+   * The bot fetches the latest price from Wallex.ir and responds with:
+     * Price (formatted)
+     * Timestamp of the trade
+     * Source (Wallex.ir)
+2. **Crypto Project Research**
+   * Users can ask the bot about crypto projects, coins, or general crypto concepts.
+   * Example:
+     ```
+     "اتریوم چیه؟" or "What does Project X do?"
+     ```
+   * The bot performs a web search (via SerpAPI), retrieves the top results, and returns:
+     * Titles, snippets, and links from the top results
+     * Synthesized explanation grounded in sources
+3. **Automatic Decision Making**
+   * An **LLM** decides whether to:
+     * Call the **Wallex price endpoint**
+     * Or perform a **web search**
+   * The bot executes the chosen function and logs each decision and its result.
 
-## Prerequisites
+---
 
-- Python 3.8+
-- OpenRouter API key
-- SerpAPI key (for web search)
+## Inputs & Behavior
 
-## Installation
+* **Input:** Telegram messages (via polling).
+* **Decision:** Handled by LLM.
+* **Output:** Messages with either the live price or synthesized web search results.
+* **Logging:** All user messages, decisions, function calls, and results are logged in `logs.json`.
 
-1. Clone the repository:
+---
+
+## Installation & Setup
+
+1. **Create a virtual environment and activate it:**
+
 ```bash
-git clone <your-repo-url>
-cd crypto-chatbot
+python -m venv venv
+source venv/bin/activate   # Linux/macOS
+venv\Scripts\activate      # Windows
 ```
 
-2. Install dependencies:
+2. **Install dependencies:**
+
 ```bash
 pip install -r requirements.txt
 ```
 
-3. Set up environment variables:
-```bash
-export OPENROUTER_API_KEY="your_openrouter_api_key"
-export SERPAPI_KEY="your_serpapi_key"
-```
+3. **Set environment variables in a `.env` file:**
 
-Or create a `.env` file:
 ```
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token
 OPENROUTER_API_KEY=your_openrouter_api_key
-SERPAPI_KEY=your_serpapi_key
+SERPAPI_KEY=your_serpapi_api_key
+OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
-## API Keys Setup
+* `TELEGRAM_BOT_TOKEN`: Telegram bot token from BotFather.
+* `OPENROUTER_API_KEY`: API key for OpenRouter (used for LLM decision-making).
+* `SERPAPI_KEY`: API key for SerpAPI (web search).
+* `OPENROUTER_MODEL`: LLM model for chatbot (default: `gpt-4o-mini`).
 
-### OpenRouter API Key
-1. Sign up at https://openrouter.ai/
-2. Go to Keys section
-3. Create a new API key
-4. Add credits to your account
+---
 
-### SerpAPI Key (Optional for web search)
-1. Sign up at https://serpapi.com
-2. Get your API key from dashboard
-3. Free tier includes 100 searches/month
+## Running the Bot
 
-**Note**: The code includes mock mode for testing without SerpAPI key.
-
-## Usage
-
-### Basic Usage
-
-```python
-from crypto_agent import create_crypto_agent, process_query
-
-# Initialize agent
-agent = create_crypto_agent()
-
-# Process a query
-result = process_query("What's the price of BTC?", agent)
-print(result['response'])
-```
-
-### Running Example Queries
+From the `src` directory:
 
 ```bash
-python crypto_agent.py
+python main.py
 ```
 
-This will run 6 example queries and save results to `query_logs.json`.
+* The bot will initialize, test the Telegram connection, and start polling for messages.
+* Supported command:
+  * `/start`: Shows welcome message and instructions.
 
-## Example Queries
-
-### Price Queries
-- English: "What's the price of BTC?"
-- Persian: "قیمت سولانا چنده؟"
-- With currency: "قیمت بیت کوین به دلار؟"
-
-### Research Queries
-- English: "What does Solana project do?"
-- Persian: "پروژه اتریوم چیه؟"
-- Technical: "Tell me about Cardano technology"
-
-## Telegram Bot Integration
-
-To integrate with Telegram, add this code:
-
-```python
-import telebot
-from crypto_agent import create_crypto_agent, process_query
-
-BOT_TOKEN = "your_telegram_bot_token"
-bot = telebot.TeleBot(BOT_TOKEN)
-
-# Initialize agent once
-agent = create_crypto_agent()
-
-@bot.message_handler(func=lambda message: True)
-def handle_message(message):
-    user_query = message.text
-    result = process_query(user_query, agent)
-    
-    if result["status"] == "success":
-        bot.reply_to(message, result["response"])
-    else:
-        bot.reply_to(message, f"Error: {result.get('error', 'Unknown error')}")
-
-# Start polling
-bot.polling()
-```
+---
 
 ## Project Structure
 
 ```
-crypto-chatbot/
-├── crypto_agent.py          # Main agent implementation
-├── telegram_bot.py          # Telegram bot integration (optional)
-├── requirements.txt         # Python dependencies
-├── README.md               # This file
-├── .env.example            # Environment variables template
-├── query_logs.json         # Query logs (generated)
-└── tests/
-    └── test_agent.py       # Unit tests
+.
+├── README.md
+├── requirements.txt
+├── logs.json
+├── src
+│   ├── main.py        # Entry point, runs Telegram bot
+│   ├── _bot.py        # Handles messages, LLM call, tool execution
+│   └── _tools.py      # Tool implementations (Wallex API, SerpAPI, logging)
+└── venv               # Virtual environment
 ```
 
-## Logging
+---
 
-All queries are logged to `query_logs.json` with the following format:
+## Example Queries
 
-```json
-{
-  "timestamp": "2025-01-15T10:30:00",
-  "query": "What's the price of BTC?",
-  "response": "💰 Price Information...",
-  "status": "success"
-}
-```
+| Input                              | Type           | Example Response                       |
+| ---------------------------------- | -------------- | -------------------------------------- |
+| قیمت بیتکوین چنده؟ | Price Query    | 1,234,567 تومان (Wallex.ir)       |
+| What’s the price of ETH?          | Price Query    | 45,678,900 تومان (Wallex.ir)      |
+| اتریوم چیه؟              | Research Query | Top 3 web search results + explanation |
+| سولانا چیست؟            | Research Query | Top 3 web search results + explanation |
+| تتر چطوره؟                | Research Query | Top 3 web search results + explanation |
+| What does Cardano do?              | Research Query | Top 3 web search results + explanation |
 
-## Supported Cryptocurrencies
+* All interactions are logged in `logs.json` with timestamp, user message, function called, arguments, and result.
 
-The bot supports all cryptocurrencies available on Wallex.ir, including:
-- BTC (Bitcoin)
-- ETH (Ethereum)
-- SOL (Solana)
-- USDT (Tether)
-- And many more...
+---
 
-## Special Persian Mappings
+## Notes
 
-- "تتر" or "دلار تتر" → USDT
-- "دلار" → USD
-- "به پول ایران" → TMN (Iranian Toman)
-- "به دلار" → USD
+* **Mock mode:** If any API key is missing, the bot logs an error but continues running.
+* **Persian and English support:** Both price queries and research queries are supported.
+* **LLM-powered decision making:** The bot does not rely on keywords; the LLM determines which tool to use.
 
-## Error Handling
+---
 
-The bot includes comprehensive error handling for:
-- API connection failures
-- Invalid cryptocurrency symbols
-- Rate limiting
-- Parsing errors
+## Dependencies
 
-## Mock Mode
-
-For testing without API keys, the bot includes mock mode:
-- Price queries: Returns sample data structure
-- Research queries: Returns mock response with setup instructions
-
-## Troubleshooting
-
-### "API key not found" error
-- Ensure environment variables are set correctly
-- Check `.env` file is in the correct directory
-
-### "No results found" for price queries
-- Verify the cryptocurrency symbol is correct
-- Check Wallex.ir supports the requested pair
-
-### Web search not working
-- Verify SERPAPI_KEY is set
-- Check you haven't exceeded API limits
-- Use mock mode for testing
-
-## Contributing
-
-Contributions are welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Create a Pull Request
-
-## License
-
-MIT License - see LICENSE file for details
-
-## Support
-
-For issues and questions:
-- Open an issue on GitHub
-- Check existing issues for solutions
-- Review the troubleshooting section
-
-## Acknowledgments
-
-- Wallex.ir for cryptocurrency price data
-- OpenRouter for LLM API access
-- SerpAPI for web search capabilities
-- LangChain for agent framework
+* `python-telegram-bot>=20.0`
+* `requests`
+* `python-dotenv`
+* `openai` (for OpenRouter client)
